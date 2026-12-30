@@ -283,18 +283,18 @@ function render() {
         (m) => `
         <div class="meal-item">
           ${
-            m.thumb
-              ? `<img src="${m.thumb}" class="meal-thumb" alt="" />`
+            isSafeDataImage(m.thumb)
+              ? `<img src="${escapeHtml(m.thumb)}" class="meal-thumb" alt="" />`
               : `<div class="meal-thumb">🍽️</div>`
           }
           <div class="meal-info">
             <div class="meal-title">${escapeHtml(m.name)}</div>
-            <div class="meal-macros">${m.weight ? `${m.weight}г • ` : ''}Б:${round1(m.p)}г • Ж:${round1(m.f)}г • В:${round1(m.c)}г</div>
+            <div class="meal-macros">${Number(m.weight) ? `${Math.round(Number(m.weight))}г • ` : ''}Б:${round1(m.p)}г • Ж:${round1(m.f)}г • В:${round1(m.c)}г</div>
             <div class="meal-macros">🌿 Волокна: ${round1(m.fiber)}г • 🍬 Цукор: ${round1(m.sugar)}г • 🧂 Сіль: ${round1(m.salt)}г</div>
           </div>
           <div class="meal-right">
-            <span class="meal-kcal">${Math.round(m.kcal)} ккал</span>
-            <button class="delete-btn" data-del="${m.id}">Видалити</button>
+            <span class="meal-kcal">${Math.round(Number(m.kcal) || 0)} ккал</span>
+            <button class="delete-btn" data-del="${escapeHtml(m.id)}">Видалити</button>
           </div>
         </div>
       `
@@ -376,8 +376,8 @@ function renderStats() {
         (w) => `
         <div class="meal-item" style="padding:10px 14px;">
           <div class="meal-info">
-            <div class="meal-title">${w.weight} кг</div>
-            <div class="meal-macros">${w.date}</div>
+            <div class="meal-title">${round1(w.weight)} кг</div>
+            <div class="meal-macros">${escapeHtml(w.date)}</div>
           </div>
         </div>
       `
@@ -398,8 +398,8 @@ function renderStats() {
         (item) => `
         <div class="meal-item" style="padding:10px 14px;">
           <div class="meal-info">
-            <div class="meal-title">${item.hours} год голодування ${item.completed ? '✅' : ''}</div>
-            <div class="meal-macros">${item.date} • Ціль: ${item.target} год</div>
+            <div class="meal-title">${round1(item.hours)} год голодування ${item.completed ? '✅' : ''}</div>
+            <div class="meal-macros">${escapeHtml(item.date)} • Ціль: ${round1(item.target)} год</div>
           </div>
         </div>
       `
@@ -413,7 +413,12 @@ function escapeHtml(str) {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function isSafeDataImage(str) {
+  return typeof str === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(str);
 }
 
 // Image resize & compress for fast mobile upload + small localStorage thumbnail
@@ -504,10 +509,13 @@ async function analyzeWithGemini({ imageBase64, mimeType, textPrompt }) {
   });
 
   const resp = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
     {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey
+      },
       body: JSON.stringify({
         contents: [{ parts }],
         generationConfig: {
