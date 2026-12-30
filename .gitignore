@@ -1,0 +1,9 @@
+.env
+.env.*
+*.key
+*.pem
+*secret*
+*backup*.json
+.DS_Store
+node_modules/
+.firebase/

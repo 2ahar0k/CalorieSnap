@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f17" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ЧікКалорії" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+  <title>ЧікКалорії — AI Трекер Харчування</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img src="./icon.svg" alt="ЧікКалорії" class="brand-icon" />
+        <h1>ЧікКалорії</h1>
+      </div>
+      <div class="date-nav">
+        <button class="icon-btn" id="prevDayBtn" aria-label="Попередній день">‹</button>
+        <span id="currentDateLabel">Сьогодні</span>
+        <button class="icon-btn" id="nextDayBtn" aria-label="Наступний день">›</button>
+      </div>
+    </header>
+
+    <!-- VIEW 1: ЩОДЕННИК -->
+    <main id="view-diary" class="view active">
+      <div id="apiNotice" class="status-banner warn" style="display:none;">
+        ⚡ Для авто-розпізнавання по фото додай безкоштовний ключ Gemini у вкладці <b>Налаштування</b> (0 грн, займає 30 сек).
+      </div>
+
+      <section class="card">
+        <div class="hero-grid">
+          <div class="ring-wrap">
+            <svg class="ring-svg" viewBox="0 0 132 132">
+              <circle class="ring-bg" cx="66" cy="66" r="54"></circle>
+              <circle class="ring-progress" id="calorieRing" cx="66" cy="66" r="54" stroke-dasharray="339.29" stroke-dashoffset="339.29"></circle>
+            </svg>
+            <div class="ring-center">
+              <div class="ring-value" id="remainingKcal">1850</div>
+              <div class="ring-sub" id="remainingLabel">залишилось ккал</div>
+            </div>
+          </div>
+
+          <div class="stats-col">
+            <div class="stat-pills">
+              <div><span>З'їдено: </span><strong id="eatenKcal">0</strong></div>
+              <div><span>Ліміт: </span><strong id="goalKcal">1850</strong></div>
+            </div>
+
+            <div class="macro-row">
+              <div class="macro-header">
+                <span>Білки</span>
+                <span id="proteinText">0 / 130 г</span>
+              </div>
+              <div class="bar-bg"><div class="bar-fill bar-protein" id="proteinBar" style="width:0%"></div></div>
+            </div>
+
+            <div class="macro-row">
+              <div class="macro-header">
+                <span>Жири</span>
+                <span id="fatText">0 / 60 г</span>
+              </div>
+              <div class="bar-bg"><div class="bar-fill bar-fat" id="fatBar" style="width:0%"></div></div>
+            </div>
+
+            <div class="macro-row">
+              <div class="macro-header">
+                <span>Вуглеводи</span>
+                <span id="carbsText">0 / 195 г</span>
+              </div>
+              <div class="bar-bg"><div class="bar-fill bar-carbs" id="carbsBar" style="width:0%"></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="quick-actions">
+        <button class="action-card" id="waterBtn">
+          <div class="action-meta">
+            <small>Вода (+250 мл)</small>
+            <strong id="waterValue">0.0 л</strong>
+          </div>
+          <div class="action-badge">💧 +1</div>
+        </button>
+
+        <button class="action-card" id="quickWeightBtn">
+          <div class="action-meta">
+            <small>Поточна вага</small>
+            <strong id="currentWeightDisplay">-- кг</strong>
+          </div>
+          <div class="action-badge">⚖️</div>
+        </button>
+      </div>
+
+      <div class="section-header">
+        <h2>Прийоми їжі</h2>
+        <button class="text-btn" id="manualAddBtn">+ Додати вручну / з бази</button>
+      </div>
+
+      <div id="mealsList" class="meals-list"></div>
+    </main>
+
+    <!-- VIEW 2: ПРОГРЕС І ВАГА -->
+    <section id="view-stats" class="view">
+      <div class="card">
+        <h2 style="margin:0 0 4px;font-size:1rem;">Калорії за останні 7 днів</h2>
+        <small style="color:var(--muted);" id="weeklyAvgText">Середнє: 0 ккал / день</small>
+        <div class="chart-bars" id="weeklyChart"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h2 style="margin:0;font-size:1rem;">Динаміка ваги</h2>
+          <button class="text-btn" id="logWeightBtn">+ Записати вагу</button>
+        </div>
+        <div id="weightSummary" class="status-banner" style="margin-bottom:10px;">
+          Додай свою поточну та бажану вагу в цілях, щоб бачити прогрес схуднення.
+        </div>
+        <div id="weightHistoryList" class="meals-list"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: ЦІЛЬ ТА НАЛАШТУВАННЯ -->
+    <section id="view-settings" class="view">
+      <div class="card">
+        <h2 style="margin:0 0 8px;font-size:1rem;">🤖 Безкоштовний AI-аналіз фото (Gemini)</h2>
+        <p style="font-size:0.82rem;color:var(--muted);margin:0 0 12px;line-height:1.45;">
+          Щоб застосунок працював <b>повністю безкоштовно</b> без підписок, він використовує безкоштовний Google Gemini API напряму з твого iPhone. Ключ зберігається тільки на твоєму телефоні.
+        </p>
+        <div class="form-group">
+          <label for="geminiKeyInput">Gemini API Key (безкоштовно на aistudio.google.com/apikey)</label>
+          <input type="password" id="geminiKeyInput" class="input" placeholder="AIzaSy..." autocomplete="off" />
+        </div>
+        <div class="grid-2">
+          <button class="btn-primary" id="saveKeyBtn">Зберегти ключ</button>
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="btn-secondary" style="text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;">Отримати ключ ↗</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 12px;font-size:1rem;">🎯 Калькулятор дефіциту для схуднення</h2>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Стать</label>
+            <select id="calcSex">
+              <option value="male">Чоловіча</option>
+              <option value="female">Жіноча</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Вік (років)</label>
+            <input type="number" id="calcAge" class="input" value="30" />
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="form-group">
+            <label>Зріст (см)</label>
+            <input type="number" id="calcHeight" class="input" value="178" />
+          </div>
+          <div class="form-group">
+            <label>Вага зараз (кг)</label>
+            <input type="number" step="0.1" id="calcWeight" class="input" value="88" />
+          </div>
+          <div class="form-group">
+            <label>Ціль (кг)</label>
+            <input type="number" step="0.1" id="calcTargetWeight" class="input" value="78" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Активність</label>
+          <select id="calcActivity">
+            <option value="1.2">Сидяча робота, мало руху</option>
+            <option value="1.375" selected>Легка (прогулянки / 1-3 тренування)</option>
+            <option value="1.55">Середня (3-5 тренувань на тиждень)</option>
+            <option value="1.725">Висока активність щодня</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Темп схуднення</label>
+          <select id="calcDeficit">
+            <option value="350">Комфортний (-350 ккал / ~0.35 кг на тиждень)</option>
+            <option value="500" selected>Оптимальний (-500 ккал / ~0.5 кг на тиждень)</option>
+            <option value="750">Швидкий (-750 ккал / ~0.75 кг на тиждень)</option>
+          </select>
+        </div>
+        <button class="btn-primary" id="calcApplyBtn">Розрахувати і встановити норму</button>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 8px;font-size:1rem;">📱 Як встановити на iPhone як додаток</h2>
+        <ol style="font-size:0.83rem;color:var(--muted);padding-left:18px;line-height:1.55;margin:0 0 14px;">
+          <li>Відкрий це посилання у <b>Safari</b> на iPhone.</li>
+          <li>Натисни кнопку <b>Поділитися</b> (квадратик зі стрілкою вгору внизу).</li>
+          <li>Обери <b>«На Початковий екран»</b> (Add to Home Screen).</li>
+        </ol>
+        <div class="grid-2">
+          <button class="btn-secondary" id="exportDataBtn">Експорт бекапу</button>
+          <button class="btn-secondary" id="importDataBtn">Імпорт бекапу</button>
+        </div>
+        <input type="file" id="importFileInput" accept="application/json" style="display:none;" />
+      </div>
+    </section>
+  </div>
+
+  <!-- Прихований інпут камери для миттєвого "Чик!" на iPhone -->
+  <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none;" />
+  <input type="file" id="galleryInput" accept="image/*" style="display:none;" />
+
+  <!-- Нижня панель навігації -->
+  <nav class="bottom-bar">
+    <div class="bottom-inner">
+      <div class="nav-Group">
+        <button class="tab-btn active" data-target="view-diary">
+          <span class="ico">🍽️</span>
+          <span>Щоденник</span>
+        </button>
+      </div>
+
+      <button class="snap-fab" id="snapFabBtn">
+        <span>📸</span>
+        <span>Чік! Фото</span>
+      </button>
+
+      <div class="nav-Group">
+        <button class="tab-btn" data-target="view-stats">
+          <span class="ico">📉</span>
+          <span>Прогрес</span>
+        </button>
+        <button class="tab-btn" data-target="view-settings">
+          <span class="ico">⚙️</span>
+          <span>Ціль</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Модальне вікно додавання їжі / AI аналізу -->
+  <div class="modal-backdrop" id="mealModal">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;font-size:1.05rem;" id="modalTitle">Додати страву</h3>
+        <button class="icon-btn" id="closeModalBtn">✕</button>
+      </div>
+
+      <img id="photoPreview" class="preview-img" style="display:none;" alt="Фото їжі" />
+
+      <div id="aiLoadingBanner" class="status-banner" style="display:none;">
+        ⏳ AI аналізує фото страви та рахує калорії й БЖВ...
+      </div>
+
+      <div id="aiErrorBanner" class="status-banner warn" style="display:none;"></div>
+
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <button class="btn-secondary" id="retakeCameraBtn" style="padding:9px;font-size:0.82rem;">📸 Камера</button>
+        <button class="btn-secondary" id="pickGalleryBtn" style="padding:9px;font-size:0.82rem;">🖼️ Галерея</button>
+        <button class="btn-secondary" id="aiTextAnalyzeBtn" style="padding:9px;font-size:0.82rem;">✨ AI за описом</button>
+      </div>
+
+      <div id="quickPresetsWrap" style="margin-bottom:14px;">
+        <label style="font-size:0.76rem;color:var(--muted);font-weight:600;">Швидкий вибір популярних страв (офлайн):</label>
+        <div class="chips" id="presetChips"></div>
+      </div>
+
+      <div class="form-group">
+        <label>Назва страви або опис для AI</label>
+        <input type="text" id="mealNameInput" class="input" placeholder="Напр.: Гречка з курячим філе і салатом" />
+      </div>
+
+      <div class="form-group" id="portionMultiplierWrap" style="display:none;">
+        <label>Розмір порції: <strong id="portionScaleLabel">1.0x</strong> (<span id="mealGramsLabel">300</span> г)</label>
+        <input type="range" id="portionSlider" class="portion-slider" min="0.25" max="2.5" step="0.05" value="1" />
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Калорії (ккал)</label>
+          <input type="number" id="mealKcalInput" class="input" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label>Вага порції (г)</label>
+          <input type="number" id="mealWeightInput" class="input" placeholder="250" />
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="form-group">
+          <label>Білки (г)</label>
+          <input type="number" id="mealProteinInput" class="input" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label>Жири (г)</label>
+          <input type="number" id="mealFatInput" class="input" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label>Вуглеводи (г)</label>
+          <input type="number" id="mealCarbsInput" class="input" placeholder="0" />
+        </div>
+      </div>
+
+      <button class="btn-primary" id="saveMealBtn">Зберегти в щоденник</button>
+    </div>
+  </div>
+
+  <!-- Модальне вікно запису ваги -->
+  <div class="modal-backdrop" id="weightModal">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;font-size:1.05rem;">Записати вагу тіла</h3>
+        <button class="icon-btn" id="closeWeightModalBtn">✕</button>
+      </div>
+      <div class="form-group">
+        <label>Вага сьогодні (кг)</label>
+        <input type="number" step="0.1" id="newWeightInput" class="input" placeholder="Напр. 86.4" />
+      </div>
+      <button class="btn-primary" id="saveWeightEntryBtn">Зберегти вагу</button>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

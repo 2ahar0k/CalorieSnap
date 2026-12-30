@@ -1,0 +1,19 @@
+{
+  "name": "ЧікКалорії — AI Трекер Харчування",
+  "short_name": "ЧікКалорії",
+  "description": "Швидкий безкоштовний AI-трекер калорій по фото для схуднення",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b0f17",
+  "theme_color": "#10b981",
+  "orientation": "portrait",
+  "lang": "uk",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
