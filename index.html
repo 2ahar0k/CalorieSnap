@@ -77,23 +77,82 @@
             </div>
           </div>
         </div>
+
+        <div class="micro-grid">
+          <div class="macro-row">
+            <div class="macro-header">
+              <span>🌿 Волокна</span>
+              <span id="fiberText">0 / 28 г</span>
+            </div>
+            <div class="bar-bg"><div class="bar-fill bar-fiber" id="fiberBar" style="width:0%"></div></div>
+          </div>
+
+          <div class="macro-row">
+            <div class="macro-header">
+              <span>🍬 Цукор</span>
+              <span id="sugarText">0 / 30 г</span>
+            </div>
+            <div class="bar-bg"><div class="bar-fill bar-sugar" id="sugarBar" style="width:0%"></div></div>
+          </div>
+
+          <div class="macro-row">
+            <div class="macro-header">
+              <span>🧂 Сіль</span>
+              <span id="saltText">0 / 5 г</span>
+            </div>
+            <div class="bar-bg"><div class="bar-fill bar-salt" id="saltBar" style="width:0%"></div></div>
+          </div>
+        </div>
       </section>
 
-      <div class="quick-actions">
-        <button class="action-card" id="waterBtn">
-          <div class="action-meta">
-            <small>Вода (+250 мл)</small>
-            <strong id="waterValue">0.0 л</strong>
-          </div>
-          <div class="action-badge">💧 +1</div>
-        </button>
+      <!-- ТРЕКЕР ВОДИ -->
+      <section class="card" style="padding:15px 16px;">
+        <div class="water-card-header">
+          <h3>💧 Водний баланс</h3>
+          <span style="font-size:0.86rem;font-weight:700;color:#38bdf8;" id="waterValue">0.00 / 2.50 л</span>
+        </div>
+        <div class="bar-bg" style="height:9px;">
+          <div class="bar-fill bar-water" id="waterBar" style="width:0%"></div>
+        </div>
+        <div class="water-btns">
+          <button class="mini-btn" id="waterMinusBtn" aria-label="Мінус 250 мл">−</button>
+          <button class="mini-btn water-add" id="waterBtn">+250 мл 🥛</button>
+          <button class="mini-btn water-add" id="water500Btn">+500 мл 🍶</button>
+        </div>
+      </section>
 
+      <!-- ІНТЕРВАЛЬНЕ ГОЛОДУВАННЯ -->
+      <section class="card" style="padding:15px 16px;">
+        <div class="fast-header">
+          <h3>⏱️ Інтервальне голодування</h3>
+          <span class="fast-stage" id="fastStageBadge">Очікування старту</span>
+        </div>
+        <div class="fast-timer-row">
+          <div class="fast-clock" id="fastClock">00:00:00</div>
+          <span style="font-size:0.8rem;color:var(--muted);" id="fastTargetLabel">Ціль: 16 год</span>
+        </div>
+        <div class="fast-sub" id="fastSubText">Обери режим (наприклад 16:8) та натисни «Почати голод» після вечері.</div>
+        <div class="bar-bg" style="height:9px;">
+          <div class="bar-fill bar-fast" id="fastBar" style="width:0%"></div>
+        </div>
+        <div class="fast-controls">
+          <select id="fastProtocolSelect" style="padding:9px 10px;font-size:0.86rem;">
+            <option value="14">14 : 10</option>
+            <option value="16" selected>16 : 8</option>
+            <option value="18">18 : 6</option>
+            <option value="20">20 : 4</option>
+          </select>
+          <button class="btn-fast-toggle" id="fastToggleBtn">▶ Почати голод</button>
+        </div>
+      </section>
+
+      <div class="quick-actions" style="grid-template-columns: 1fr;">
         <button class="action-card" id="quickWeightBtn">
           <div class="action-meta">
-            <small>Поточна вага</small>
+            <small>Поточна вага тіла (натисни, щоб оновити)</small>
             <strong id="currentWeightDisplay">-- кг</strong>
           </div>
-          <div class="action-badge">⚖️</div>
+          <div class="action-badge">⚖️ Зважитись</div>
         </button>
       </div>
 
@@ -122,6 +181,11 @@
           Додай свою поточну та бажану вагу в цілях, щоб бачити прогрес схуднення.
         </div>
         <div id="weightHistoryList" class="meals-list"></div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 10px;font-size:1rem;">⏱️ Історія інтервального голодування</h2>
+        <div id="fastHistoryList" class="meals-list"></div>
       </div>
     </section>
 
@@ -291,15 +355,30 @@
       <div class="grid-3">
         <div class="form-group">
           <label>Білки (г)</label>
-          <input type="number" id="mealProteinInput" class="input" placeholder="0" />
+          <input type="number" step="0.1" id="mealProteinInput" class="input" placeholder="0" />
         </div>
         <div class="form-group">
           <label>Жири (г)</label>
-          <input type="number" id="mealFatInput" class="input" placeholder="0" />
+          <input type="number" step="0.1" id="mealFatInput" class="input" placeholder="0" />
         </div>
         <div class="form-group">
           <label>Вуглеводи (г)</label>
-          <input type="number" id="mealCarbsInput" class="input" placeholder="0" />
+          <input type="number" step="0.1" id="mealCarbsInput" class="input" placeholder="0" />
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="form-group">
+          <label>Волокна (г)</label>
+          <input type="number" step="0.1" id="mealFiberInput" class="input" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label>Цукор (г)</label>
+          <input type="number" step="0.1" id="mealSugarInput" class="input" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label>Сіль (г)</label>
+          <input type="number" step="0.1" id="mealSaltInput" class="input" placeholder="0.0" />
         </div>
       </div>
 

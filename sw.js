@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chik-calories-v1';
+const CACHE_NAME = 'chik-calories-v2';
 const ASSETS = [
   './',
   './index.html',
